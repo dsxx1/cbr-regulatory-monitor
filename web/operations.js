@@ -19,6 +19,8 @@ const menu=el('details','control-menu');menu.append(el('summary','','Управ�
 const scheduleButton=el('button','button','Расписание');
 const stopButton=el('button','button','Остановить процесс');
 menu.append(scheduleButton,stopButton);adminControls.append(runButton,menu);
+for(const section of ['quality','settings']){const item=$(`.nav[data-view="${section}"]`);if(item)menu.append(item);}
+$('.sidebar').append($('.topbar'));
 const backupButton=el('button','button','Резервная копия');menu.append(backupButton);
 backupButton.onclick=async()=>{backupButton.disabled=true;try{const result=await post('/api/backup');statusLine.textContent='Копия создана и проверена: '+result.file;}catch(e){toast(e.message);}finally{backupButton.disabled=false;}};
 async function post(path,body={}){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Monitor-Token':serviceState?.token||''},body:JSON.stringify(body)});const v=await r.json();if(!r.ok)throw Error(v.error||'Не удалось выполнить действие');return v;}
@@ -49,7 +51,7 @@ async function refreshService(){
   document.documentElement.dataset.role=serviceState.owner?'owner':'viewer';
   if(!serviceState.owner){statusLine.textContent='';if(restricted.has(view))switchView('feed');return;}
   const job=serviceState.job;
-  statusLine.textContent=(job?.stage||'Готов к проверке')+(job?.error?' · '+job.error:'');
+  statusLine.textContent='Мониторинг новостей: '+(job?.stage||'готов к проверке')+(job?.error?' · '+job.error:'');
   scheduleButton.textContent=serviceState.schedule==='on'?'Каждый час · выключить':'Расписание выключено · включить';
   runButton.textContent=job?.state==='running'?'Проверка идёт…':'Проверить новости';
   if(data){
@@ -99,11 +101,11 @@ function labView(){
  const warning=el('p','lab-note','Текст будет отправлен внешнему бесплатному провайдеру. Не вводите вебхуки, пароли и закрытые данные. Переписка не сохраняется на сервере и не отправляется в Б24.');
  const actions=el('div','lab-actions');const submit=el('button','button primary','Отправить модели');submit.type='submit';const sample=el('button','button','Подставить контрольный вопрос');sample.type='button';sample.onclick=()=>{input.value='Сколько будет 17 + 25? Ответь числом, затем одной короткой фразой по-русски.';input.focus();};actions.append(submit,sample);
  const status=el('p','lab-status');status.setAttribute('role','status');
- const result=el('section','lab-result');result.hidden=true;const heading=el('h2','','Ответ модели');const meta=el('p','lab-note');const answer=el('div','lab-answer');result.append(heading,meta,answer);
+ const result=el('section','lab-result');const heading=el('h2','','Ответ модели');const meta=el('p','lab-note','После запроса здесь появятся ответ и сведения о проверке.');const answer=el('div','lab-answer','Выберите модель и отправьте сообщение.');result.append(heading,meta,answer);
  form.append(label,model,inputLabel,input,warning,actions,status);labSection.append(form,result);
- form.onsubmit=async e=>{e.preventDefault();if(!input.value.trim())return;submit.disabled=true;model.disabled=true;sample.disabled=true;result.hidden=true;const started=Date.now();status.textContent='Отправляем запрос…';const timer=setInterval(()=>{status.textContent=`Ожидаем ответ · ${Math.floor((Date.now()-started)/1000)} с`;},1000);
+ form.onsubmit=async e=>{e.preventDefault();if(!input.value.trim())return;submit.disabled=true;model.disabled=true;sample.disabled=true;result.hidden=false;heading.textContent='Ожидаем ответ';meta.textContent='Запрос отправлен бесплатному провайдеру';answer.textContent='';const started=Date.now();status.textContent='Отправляем запрос…';const timer=setInterval(()=>{status.textContent=`Ожидаем ответ · ${Math.floor((Date.now()-started)/1000)} с`;},1000);
  try{const r=await post('/api/model-test',{model:model.value,message:input.value});heading.textContent='Ответ получен';meta.textContent=`Фактическая модель: ${r.actualModel} · ${r.seconds} с · Токены: ${r.tokens??'не сообщены'} · Стоимость: ${r.cost==null?'не сообщена провайдером':'$'+r.cost} · Резервных попыток: ${r.fallbacks}`;answer.textContent=r.answer;result.hidden=false;status.textContent='Технический тест пройден. Правильность содержания ответа проверяйте отдельно.';}
- catch(error){status.textContent=error.message||'Запрос не выполнен. Попробуйте позднее.';}
+ catch(error){status.textContent=error.message||'Запрос не выполнен. Попробуйте позднее.';heading.textContent='Не удалось получить ответ';answer.textContent=status.textContent;meta.textContent='Можно повторить запрос или выбрать другую модель.';}
  finally{clearInterval(timer);submit.disabled=false;model.disabled=false;sample.disabled=false;}
  };
 }
