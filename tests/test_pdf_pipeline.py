@@ -18,7 +18,7 @@ class PdfPipelineTests(unittest.TestCase):
 
     def test_page_limit_never_returns_partial_document(self):
         with self.assertRaisesRegex(ValueError, 'limit'):
-            extract_pages(b'pdf', [''] * 26, ocr_enabled=True)
+            extract_pages(b'pdf', [''] * 201, ocr_enabled=True)
 
     def test_unreadable_ocr_is_rejected(self):
         with patch('pdf_extract.ocr_page', return_value='???'):
